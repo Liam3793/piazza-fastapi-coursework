@@ -1,0 +1,28 @@
+4th November 2026 - Milestone 1: Initial Project Set Up
+ - Created Piazza coursework Repository, virtual environment, and initial project
+    structure.
+ - Created requirements.txt.
+ - Created main.py with an initial Get FastAPI endpoint and successfully tested
+ with SwaggerUI 
+ - Created initial README.md
+ - Committed and pushed Milestone 1 to github on 4/11/2026, with commit 9f3f4cc
+
+--------------------------------------------------------------------------------------------
+
+ 8th/9th November 2026 - Milestone 2 (Start): Initial Database model set up
+  - SetUp SQLAlchemy engine to configure Piazza database
+  - Established four core Piazza relations (User, Post, Comment, Reaction) in models.py,
+   to satisfy the requirements of the brief.
+  - Implemented topics for Poltiics, Health, Sport, Tech to satisfy the requirements of the brief.
+  - Implemented Unique Constraint (combined of user_id and post_id) to enforce rule of
+    one reaction per user per post
+
+    TODO implement SQLAlchemy Foreign Keys so relations can relate  to eachother other so users' comments and reactions are linked to their rerspective users and posts 
+
+ Reflections: 
+  - Initially unsure if "author_id" was necessary in Post relation when earlier User table already had a "user_id". I kept both and gave different names appropriate to their context.
+   - "user_id" relates to the user of Piazza; "author_id" relates to which user wrote the post. Foreign Keys need to be implememented to link the relations together.
+  but they will be foreign keys to link the relations to eachother.
+   - I initially set to Unique to True but later changed to False as one user can make multiple posts comments.  multiple users should be bale to comment on the same post
+   - I opted to implement a combined UniqueConstraint (using "user_id" and "post_id") to Reactions relations to enforce the "one reaction, per post, per user" rule.
+   - These distinctions are imperative to consider as opposed to adding constraints to every valid column / attribute. Doing so would prohibit certain behaviour such as users creating multiple posts, and multiple comments on the same post.
