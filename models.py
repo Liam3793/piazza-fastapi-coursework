@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime, UniqueConstraint
+from sqlalchemy import Column, Integer, String, DateTime, UniqueConstraint, CheckConstraint, ForeignKey
 from database import Base
 
 
@@ -11,13 +11,10 @@ class User(Base):
 
 class Post(Base):
 
-    # TODO: implement Foreign Key to reference "user_id" in User
-    # Research SQLAlchemy Foreign Keys linking users' reactions to posts
-
-
     __tablename__ = "posts"
+
     post_id = Column(Integer, primary_key=True, index=True)
-    author_id = Column(Integer, unique=False, nullable=False)
+    author_id = Column(Integer, ForeignKey("users.user_id"), nullable=False)
     topic = Column(String, nullable=False)
     title = Column(String, nullable=False)
     body = Column(String, nullable=False)
@@ -26,20 +23,11 @@ class Post(Base):
 
 class Comment(Base):
 
-    # TODO: implement Foreign Key to reference "user_id" in User
-    # Research SQLAlchemy Foreign Keys linking users' reactions to posts
-
-
-
-# TODO: one reaction per user per post = combination key of ID of the post and ID of the user
-# enforce with a Unique Constraint for the ID of the post and the ID of the user
-# Research SQLAlchemy Foreign Keys linking users' reactions to posts
-
     __tablename__ = "comments"
 
-    post_id=Column(Integer, unique=False, nullable=False)
     comment_id = Column(Integer, primary_key=True)
-    author_id = Column(Integer, unique=False, nullable = False)
+    author_id = Column(Integer, ForeignKey("users.user_id"), nullable = False)
+    post_id=Column(Integer, ForeignKey("posts.post_id"), nullable=False)
     body = Column(String, nullable=False)
     comment_time = Column(DateTime, nullable=False)
 
@@ -53,8 +41,8 @@ class Reaction(Base):
     )
 
     reaction_id = Column(Integer, primary_key=True)
-    user_id = Column(Integer, nullable=False)
-    post_id=Column(Integer, nullable=False)
+    user_id = Column(Integer, ForeignKey("users.users_id"),nullable=False)
+    post_id=Column(Integer, ForeignKey("posts.post_id"), nullable=False)
     reaction_type = Column(String, nullable=False) # like or dislike
 
     # USER - regiustered accounts

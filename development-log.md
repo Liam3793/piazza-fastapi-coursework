@@ -19,10 +19,20 @@
 
     TODO implement SQLAlchemy Foreign Keys so relations can relate  to eachother other so users' comments and reactions are linked to their rerspective users and posts 
 
- Reflections: 
+ Reflections (Models.py): 
   - Initially unsure if "author_id" was necessary in Post relation when earlier User table already had a "user_id". I kept both and gave different names appropriate to their context.
    - "user_id" relates to the user of Piazza; "author_id" relates to which user wrote the post. Foreign Keys need to be implememented to link the relations together.
   but they will be foreign keys to link the relations to eachother.
    - I initially set to Unique to True but later changed to False as one user can make multiple posts comments.  multiple users should be bale to comment on the same post
    - I opted to implement a combined UniqueConstraint (using "user_id" and "post_id") to Reactions relations to enforce the "one reaction, per post, per user" rule.
    - These distinctions are imperative to consider as opposed to adding constraints to every valid column / attribute. Doing so would prohibit certain behaviour such as users creating multiple posts, and multiple comments on the same post.
+
+    Reflections (Schemas.py): TODO
+
+     - Committed and pushed Milestone 1 to github on (8/9)/11/2026, with commit e71df5b
+
+
+-------------------------------------------------------------------------------------------- reviewed relatrionships between users/posts/comments/reaction entities to maintain database integrity
+- reviewed request and response schemas and removing uncessessary fields
+- reviewed relations and implemented foreign keys to different relations
+- implemented field restrictions for post title / post contents /  comment contents
