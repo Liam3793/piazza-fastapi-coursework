@@ -36,3 +36,23 @@
 - reviewed request and response schemas and removing uncessessary fields
 - reviewed relations and implemented foreign keys to different relations
 - implemented field restrictions for post title / post contents /  comment contents
+15/11/2026
+
+-------------------------------------------------------------------------------------------
+
+28th November 2026 - Milestone 2 (Cont):Health Check and Register end points - commit 3fc9e38
+
+ - Changed "/" demo to GET /health per brief
+ - Added POST /auth/register
+ - Added security.py to hash password
+  - Adapted limits in models and schemas for values such as password
+ - Added  email validation: email-validator(for checking emails) and pwdlib (for hashing passwords) to requirements.txt
+ - tested in SwaggerUI: 201, for new user, 409 for duplicate email, 422 for a bad email
+ - verified new user in piazza.db, namely id, user email and hashed password
+
+ Reflections
+ - 20 character password limit would have blocked example password in the brief (21 chars), so removed and kept min_length per Week 4 lab Part 1/ Part 2
+  - removing passwords password_hash remains ensures only thre hash is stored in the database
+ - App wouldn't start because ReactionResponse in schemas.py had Column(DateTime). Column is SQLAlchemy (models.py), not Pydantic (schemas.py). Changed it to post_id, likes and dislikes as the brief says the reaction endpoint returns the counts
+
+ Sources: Claude to troubleshoot errors, explain password hasing, Week 3 and 4 labs, and piazza Coursework Brief
