@@ -6,7 +6,7 @@ class User(Base):
     __tablename__ = "users"
 
     user_id = Column(Integer, primary_key=True, index=True)
-    email_address = Column(String, unique=True, nullable=False)
+    email = Column(String, unique=True, nullable=False)
     password_hash = Column(String, nullable=False)
 
 class Post(Base):
@@ -41,7 +41,7 @@ class Reaction(Base):
     )
 
     reaction_id = Column(Integer, primary_key=True)
-    user_id = Column(Integer, ForeignKey("users.users_id"),nullable=False)
+    user_id = Column(Integer, ForeignKey("users.user_id"),nullable=False)
     post_id=Column(Integer, ForeignKey("posts.post_id"), nullable=False)
     reaction_type = Column(String, nullable=False) # like or dislike
 
