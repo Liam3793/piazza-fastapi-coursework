@@ -56,3 +56,24 @@
  - App wouldn't start because ReactionResponse in schemas.py had Column(DateTime). Column is SQLAlchemy (models.py), not Pydantic (schemas.py). Changed it to post_id, likes and dislikes as the brief says the reaction endpoint returns the counts
 
  Sources: Claude to troubleshoot errors, explain password hasing, Week 3 and 4 labs, and piazza Coursework Brief
+
+ ------------------------------------------------------------------------------------------
+29th November 2026 - Milestone 2 (Cont): auth/login endpoint with JWT - commit 20bc8cf
+
+- Added POST /auth/login
+- Added create_access_token to security.py, tokens expire after 30 minutes
+- Same JWT_SECRET is read from environment variable when app starts, not present in code
+ or on GitHub
+- Added UserLogin and TokenResponse to schemas.py 
+- Added PyJWT to requirements.txt
+- Tested endpoint in SaggerUI: 200 with a token for succesful login, 401 for incorrect psssword, 401 for unknown email
+
+Reflections:
+- Forgot password for first test user so able to successfully register a new user for testing
+- Updated files not saved, so app kept running old code. As result got ImportError,
+  then AttributeError untiul security.py and schemas.py were saved. 
+- Got KeyError: 'JWT_SECRET' as I set it in a different terminal
+- JWT_SECRET environment variable only exists in terminal when I ran export, so I need to set it each time in a new terminal before uvicorn runs
+- TODO: comment code and add further exception handling to handle edge cases such as invalid token
+
+Sources: Claude to troubleshoot and refresh understanding on JWT authentication, Piazza Course work Brief and Week 4 Part 2 largely referenced to add auth/login end point, generate JWT Secret
