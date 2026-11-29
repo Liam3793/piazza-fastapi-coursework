@@ -21,6 +21,7 @@ class Post(Base):
     created_time = Column(DateTime, nullable=False)
     expires_at = Column(DateTime, nullable=False)
 
+    # relationship() adds topics to a new post, and fills in their post_id when the post is saved
     topics = relationship("PostTopic")
 
 

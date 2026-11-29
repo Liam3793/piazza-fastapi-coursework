@@ -77,3 +77,32 @@ Reflections:
 - TODO: comment code and add further exception handling to handle edge cases such as invalid token
 
 Sources: Claude to troubleshoot and refresh understanding on JWT authentication, Piazza Course work Brief and Week 4 Part 2 largely referenced to add auth/login end point, generate JWT Secret
+
+ ------------------------------------------------------------------------------------------
+
+29th November 2026 - Milestone 2 (Cont): POST /posts create post pend point - commit 4bdd763
+
+ - Added POST /posts, requiring JWT Authorization
+ - Added new PostTopic table so post can have one or more topics
+ - Updated PostCreate: only the four prescribed topics, expires_at must have a timezone, 
+   title, and body that are not blank or only spaces
+ - Updated PostResponse: topics, status, likes, dislikes and comments
+ - Added get_current_user to security.py so the author comes from the token
+ - Added rules.py with post_status (Live/Expired for the posts)
+ - Added build_post_response so get one post and browse can reuse it
+ - Tested in SwaggerUI: 201 for a valid post, 201 for a post with Tech + Health (both saved),
+   201 for ["Tech", "Tech"] (saved once), 422 for invalid topic, no timezone, blank title, expiry in the past
+ - Checked post_topics in SQLite viewer: post 2 has two rows, post 3 only one Tech row
+
+Reflections:
+ - Used an additional PostTopic table so a post can have more than one topic; post_id + topic as the key stops the same topic being saved twice on one post
+ - Decided adding post_topics, as putting all the topics in one text column like "Tech,Health", would result in tricky filtering. Also considered a separate table for topics plus an association table (with foreign keys forming a composite primary key) but it seemed verbose for 4 topics.
+ - Used relationship() for topics, as they're added to a new post before it has a post_id
+ - Used Literal over Enum (simpler for 4 fixed topics); not_blank check because min_length lets "   " through
+ - SQLite drops timezones, so times saved in UTC and UTC added back in the response
+
+ Sources: Week 3 Lav exereices and Homework/Weekend Activity and Week 4 lab exercies for security handling, ClaudeAI used  to help with debugging and explain error messages, explain new Python and Pydantic methods and SQLAlchemy concepts, SQLALCHEMY docs( Basic Relationship Patterns), Python docs (Literal), Pydantic Docs (AwareDtetime, field validator)
+  - SQLAlchemy docs, Basic Relationship Patterns: https://docs.sqlalchemy.org/en/20/orm/basic_relationships.html
+ - Python docs, typing.Literal: https://docs.python.org/3/library/typing.html
+ - Pydantic docs, AwareDatetime: https://docs.pydantic.dev/latest/api/types/
+ - Pydantic docs, validators (field_validator): https://docs.pydantic.dev/latest/concepts/validators/
