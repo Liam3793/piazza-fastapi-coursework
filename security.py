@@ -5,13 +5,23 @@ import os
 import jwt
 from pwdlib import PasswordHash
 
-# read same secret key on each environment restart 
+from fastapi import Depends, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from jwt.exceptions import InvalidTokenError
+from sqlalchemy.orm import Session
+
+import models
+from database import get_db
+
+# JWT_SECRET is read from environment variable when app starts, not stored in code 
 SECRET_KEY = os.environ["JWT_SECRET"]
 if len(SECRET_KEY) < 32:
     raise RuntimeError("JWT_SECRET must contain at least 32 characters")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
+# HTTPBearer tells FastAPI to expect an Authorization: Bearer <token> header
+bearer_scheme = HTTPBearer(auto_error=False) 
 
 password_context = PasswordHash.recommended()
 
@@ -28,3 +38,37 @@ def create_access_token(data: dict):
     to_encode.update({"exp": expire})
 
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: Session = Depends(get_db)
+):
+    if credentials is None:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+
+    # JWT Token is extracted from Authorization header from Bearer
+    token = credentials.credentials
+
+    try:
+        # JWT is decoded and verified
+        payload = jwt.decode(
+            token, SECRET_KEY, algorithms=[ALGORITHM],
+            options={"require": ["exp", "sub"]}
+        )
+
+        # User's email is stored in the token subject
+        email = payload.get("sub")
+
+        if not isinstance(email, str) or not email:
+            raise HTTPException(status_code=401, detail="Invalid token")
+
+    except InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+    # Find user represented by the token.
+    user = db.query(models.User).filter(models.User.email == email).first()
+
+    if user is None:
+        raise HTTPException(status_code=401, detail="User not found")
+
+    return user

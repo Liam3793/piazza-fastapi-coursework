@@ -5,7 +5,11 @@ from sqlalchemy.orm import Session
 import models
 import schemas
 from database import engine, get_db
-from security import create_access_token, hash_password, verify_password
+from security import create_access_token, hash_password, verify_password, get_current_user
+
+from datetime import datetime, timezone
+
+from rules import post_status
 
 models.Base.metadata.create_all(bind=engine)
 
@@ -51,6 +55,92 @@ def login(user_login: schemas.UserLogin, db: Session = Depends(get_db)):
 
     token = create_access_token({"sub": user.email})
     return {"access_token": token, "token_type": "bearer"}
+
+# Each post shows its topics from prescribed topic list, status, comments, and likes/dislike counts
+
+def build_post_response(post, db):
+    topic_names = []
+    for post_topic in post.topics:
+        topic_names.append(post_topic.topic)
+
+    reactions_for_post = db.query(models.Reaction).filter(models.Reaction.post_id == post.post_id).all()
+
+    likes = 0
+    dislikes = 0
+    for reaction in reactions_for_post:
+        if reaction.reaction_type == "like":
+            likes += 1
+        elif reaction.reaction_type == "dislike":
+            dislikes += 1
+
+    # Retrieves comments for post
+    post_comments = db.query(models.Comment).filter(models.Comment.post_id == post.post_id).all()
+
+    # Checks if a post is Live or Expired (both UTC with label removed so can be compared for expiry time)
+    current_time = datetime.now(timezone.utc).replace(tzinfo=None)
+    current_status = post_status(post.expires_at, current_time)
+
+    # adds UTC label back as unable to be stored in SQLite
+    created_time_utc = post.created_time.replace(tzinfo=timezone.utc)
+    expires_at_utc = post.expires_at.replace(tzinfo=timezone.utc)
+
+    post_response = {
+        "post_id": post.post_id,
+        "author_id": post.author_id,
+        "title": post.title,
+        "body": post.body,
+        "topics": topic_names,
+        "created_time": created_time_utc,
+        "expires_at": expires_at_utc,
+        "status": current_status,
+        "likes": likes,
+        "dislikes": dislikes,
+        "comments": post_comments,
+    }
+    return post_response
+
+
+# Expiring time must be later than post creation time
+# Author of the post comes from the logged in user's token, not from the request body
+@app.post("/posts", response_model=schemas.PostResponse, status_code=201)
+def create_post(
+    new_post_details: schemas.PostCreate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    current_time = datetime.now(timezone.utc)
+
+    if new_post_details.expires_at <= current_time:
+        raise HTTPException(status_code=422, detail="Expiry time must be later than the created time!")
+
+    created_time_for_db = current_time.replace(tzinfo=None)
+    expiry_in_utc = new_post_details.expires_at.astimezone(timezone.utc)
+    expires_at_for_db = expiry_in_utc.replace(tzinfo=None)
+
+    new_post = models.Post(
+        author_id=current_user.user_id,
+        title=new_post_details.title,
+        body=new_post_details.body,
+        created_time=created_time_for_db,
+        expires_at=expires_at_for_db,
+    )
+
+    # method to filter repeated topics so same duplicate isn't saved twice
+    unique_topics = []
+    for topic in new_post_details.topics:
+        if topic not in unique_topics:
+            unique_topics.append(topic)
+
+    # add one PostTopic row for each topic
+    for topic in unique_topics:
+        new_topic_row = models.PostTopic(topic=topic)
+        new_post.topics.append(new_topic_row)
+
+    db.add(new_post)
+    db.commit()
+    db.refresh(new_post)
+
+    return build_post_response(new_post, db)
 
 # Method	Endpoint	Purpose	Successful response
 # POST	/auth/register	Register a user	201, public user details

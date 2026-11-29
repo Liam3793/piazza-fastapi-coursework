@@ -1,5 +1,6 @@
 from sqlalchemy import Column, Integer, String, DateTime, UniqueConstraint, CheckConstraint, ForeignKey
 from database import Base
+from sqlalchemy.orm import relationship
 
 
 class User(Base):
@@ -15,11 +16,22 @@ class Post(Base):
 
     post_id = Column(Integer, primary_key=True, index=True)
     author_id = Column(Integer, ForeignKey("users.user_id"), nullable=False)
-    topic = Column(String, nullable=False)
     title = Column(String, nullable=False)
     body = Column(String, nullable=False)
     created_time = Column(DateTime, nullable=False)
-    expired_time = Column(DateTime, nullable=False)
+    expires_at = Column(DateTime, nullable=False)
+
+    topics = relationship("PostTopic")
+
+
+# a post can have many prescribed topics and a prescribed topic can have many posts
+# post_id and topic together are the primary key so the same post_id topic pair cannot be saved twice
+class PostTopic(Base):
+
+    __tablename__ = "post_topics"
+
+    post_id = Column(Integer, ForeignKey("posts.post_id"), primary_key=True)
+    topic = Column(String, primary_key=True)
 
 class Comment(Base):
 
