@@ -1,11 +1,11 @@
-from fastapi import FastAPI, Depends, FastAPI, HTTPException
+from fastapi import FastAPI, Depends, HTTPException
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 import models
 import schemas
 from database import engine, get_db
-from security import hash_password
+from security import create_access_token, hash_password, verify_password
 
 models.Base.metadata.create_all(bind=engine)
 
@@ -39,7 +39,18 @@ def register(new_user_details: schemas.UserCreate, db: Session = Depends(get_db)
     db.refresh(new_user)
     return new_user
 
+@app.post("/auth/login", response_model=schemas.TokenResponse)
+def login(user_login: schemas.UserLogin, db: Session = Depends(get_db)):
+    user = db.query(models.User).filter(models.User.email == user_login.email).first()
 
+    if user is None:
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+
+    if not verify_password(user_login.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+
+    token = create_access_token({"sub": user.email})
+    return {"access_token": token, "token_type": "bearer"}
 
 # Method	Endpoint	Purpose	Successful response
 # POST	/auth/register	Register a user	201, public user details
