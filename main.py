@@ -70,9 +70,9 @@ def build_post_response(post, db):
     likes = 0
     dislikes = 0
     for reaction in reactions_for_post:
-        if reaction.reaction_type == "like":
+        if reaction.value == "like":
             likes += 1
-        elif reaction.reaction_type == "dislike":
+        elif reaction.value == "dislike":
             dislikes += 1
 
     # Retrieves comments for post
@@ -200,7 +200,58 @@ def search_posts(
     return matching_posts
                 
 
+# set or replace the current user's reaction, returns the updated like/dislike counts
+# checks happen in the brief's order: post exists or 404 if it doesn't, post is live or 409 if expired, users cannot like/dislike their own post (403 from brief)
+@app.put("/posts/{post_id}/reaction", response_model=schemas.ReactionResponse)
+def post_reactions(
+    post_id: int,
+    reaction_details: schemas.ReactionCreate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    # find the post and checks if exists, 404 if it doesn't
+    post = db.query(models.Post).filter(models.Post.post_id == post_id).first()
 
+    if post is None:
+        raise HTTPException(status_code=404, detail="Post not found")
+
+    current_time = datetime.now(timezone.utc).replace(tzinfo=None)
+
+    if post_status(post.expires_at, current_time) == "Expired":
+        raise HTTPException(status_code=409, detail="Post has expired")
+
+    if post.author_id == current_user.user_id:
+        raise HTTPException(status_code=403, detail="You cannot react to your own post")
+
+    existing_reaction = db.query(models.Reaction).filter(
+        models.Reaction.post_id == post_id,
+        models.Reaction.user_id == current_user.user_id,
+    ).first()
+
+    # after querying databasem checks to see if reaction is the first, if it is so add a new one to database
+    # if a user changes their reaction, it changes the value but count does not get incremented.
+    if existing_reaction is None:
+        new_reaction = models.Reaction(
+            post_id=post_id,
+            user_id=current_user.user_id,
+            value=reaction_details.value,
+        )
+        db.add(new_reaction)
+    else:
+        existing_reaction.value = reaction_details.value
+
+    db.commit()
+
+    # after checks are completed, post reactions are counted and added
+    post_response = build_post_response(post, db)
+
+    reaction_counts = {
+        "post_id": post_id,
+        "likes": post_response["likes"],
+        "dislikes": post_response["dislikes"],
+    }
+
+    return reaction_counts
 
 
 # Method	Endpoint	Purpose	Successful response

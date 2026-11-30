@@ -73,7 +73,7 @@ class PostResponse(BaseModel):
 # TODO is reaction response needed? restrict quantity of Likes/Dislikes?
 
 class ReactionCreate(BaseModel):
-    reaction_type: str
+    value : Literal["like", "dislike"]
 
 class ReactionResponse(BaseModel):
     post_id: int

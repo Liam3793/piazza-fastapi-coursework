@@ -56,7 +56,7 @@ class Reaction(Base):
     reaction_id = Column(Integer, primary_key=True)
     user_id = Column(Integer, ForeignKey("users.user_id"),nullable=False)
     post_id=Column(Integer, ForeignKey("posts.post_id"), nullable=False)
-    reaction_type = Column(String, nullable=False) # like or dislike
+    value = Column(String, nullable=False) # like or dislike
 
     # USER - regiustered accounts
 
