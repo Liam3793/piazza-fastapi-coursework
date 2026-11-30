@@ -108,7 +108,7 @@ Reflections:
  - Pydantic docs, validators (field_validator): https://docs.pydantic.dev/latest/concepts/validators/
 
   -----------------------------------------------------------------------------------------
-30th November (Milestone 2 Cont)
+30th November (Milestone 2 Cont) - Commit 5c8c9a9
 
  - Added GET /posts/{post_id} to get one post by its post_id
 - Needs a valid token (Depends(get_current_user)), otherwise 401 Unauthorized error
@@ -117,3 +117,26 @@ Reflections:
  - Add expiry check? brief requirws expired posts to still be readable
 
 Sources Week 2 lab exercies, Homework and Weekend Activity (find one post by ID, 404 if missing ) and Week 4 Part 3Depends(get_current_user) ensures user still logged in otherwise will receive 401 Unauthorized error
+  -----------------------------------------------------------------------------------------
+30th November (Milestone2 Cont) - Commit - 06e8135
+
+- Added GET /posts to browse posts, needs a valid tolken (401 otherwise)
+- Optional topic filter with use of Literals for prescribed topics and Live/Expired to     filter topic/ status or return all posts " | None = none" or returns 422 Unprocessable
+- further use of build_post_response that builds each post's full response (topics, status, likes, comments) so it can be checked against the filters, same  as create post and get one post
+- Tested in SwaggerUI: 401 Error with no token; no filters returns posts 1, 2, 3; 
+ Tech returns posts 2 and 3;  Sport returns post 1
+- Politics not in database returns [], no expired posts yet returns []; 
+   Sport = post 1, Politics = [], Expired = [], Tech + Live = posts 2 and 3
+
+Reflections
+- Post 2 with Health and Tech topics appeared which accounts for posts having more than one prescribed topic
+-  build_post_response looks up topics, reactions and comments and works out the status
+fresh each time, so nothing is out of date. But that's several queries per post, and
+browse runs it for every post, so it would get slow with lots of posts 
+-  TODO for larger number of posts - SQL joins and loading for fewer queries
+- Filtering is done in Python by looping through all posts; there is small number of test posts so far however as number of posts grows, need to find more efficient way. 
+-  TODO researdch query filtering database. 
+
+Sources: Week 3 Part 3 (get_courses, response_model=list), Week 4 Part 3 (get_current_user),
+FastAPI docs Query Parameters - optional parameters (https://fastapi.tiangolo.com/tutorial/query-params/#optional-parameters),
+Python docs typing.Literal, Claude (AI) for explaining the filter loop and test possible searches for posts
