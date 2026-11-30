@@ -142,6 +142,22 @@ def create_post(
 
     return build_post_response(new_post, db)
 
+
+# Retrieve post by Primary Key, if the post does niot exist returns 404
+# Expired posts are still retrievable regardless of whether they are Live or expired
+@app.get("/posts/{post_id}", response_model=schemas.PostResponse)
+def get_post(
+    post_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    post = db.query(models.Post).filter(models.Post.post_id == post_id).first()
+
+    if post is None:
+        raise HTTPException(status_code=404, detail="Post not found")
+
+    return build_post_response(post, db)
+
 # Method	Endpoint	Purpose	Successful response
 # POST	/auth/register	Register a user	201, public user details
 # POST	/auth/login	Authenticate a user	200, access token and token type

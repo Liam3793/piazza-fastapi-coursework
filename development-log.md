@@ -101,8 +101,19 @@ Reflections:
  - Used Literal over Enum (simpler for 4 fixed topics); not_blank check because min_length lets "   " through
  - SQLite drops timezones, so times saved in UTC and UTC added back in the response
 
- Sources: Week 3 Lav exereices and Homework/Weekend Activity and Week 4 lab exercies for security handling, ClaudeAI used  to help with debugging and explain error messages, explain new Python and Pydantic methods and SQLAlchemy concepts, SQLALCHEMY docs( Basic Relationship Patterns), Python docs (Literal), Pydantic Docs (AwareDtetime, field validator)
+ Sources: Week 3 Lab exereices and Homework/Weekend Activity and Week 4 lab exercies for security handling, ClaudeAI used  to help with debugging and explain error messages, explain new Python and Pydantic methods and SQLAlchemy concepts, SQLALCHEMY docs( Basic Relationship Patterns), Python docs (Literal), Pydantic Docs (AwareDtetime, field validator)
   - SQLAlchemy docs, Basic Relationship Patterns: https://docs.sqlalchemy.org/en/20/orm/basic_relationships.html
  - Python docs, typing.Literal: https://docs.python.org/3/library/typing.html
  - Pydantic docs, AwareDatetime: https://docs.pydantic.dev/latest/api/types/
  - Pydantic docs, validators (field_validator): https://docs.pydantic.dev/latest/concepts/validators/
+
+  -----------------------------------------------------------------------------------------
+30th November (Milestone 2 Cont)
+
+ - Added GET /posts/{post_id} to get one post by its post_id
+- Needs a valid token (Depends(get_current_user)), otherwise 401 Unauthorized error
+- Tested in SwaggerUI: 401 with no token, 200 for posts 1 and 3, 404 for post 4
+   (post 3 is the last one, post 4 is the first that doesn't exist)
+ - Add expiry check? brief requirws expired posts to still be readable
+
+Sources Week 2 lab exercies, Homework and Weekend Activity (find one post by ID, 404 if missing ) and Week 4 Part 3Depends(get_current_user) ensures user still logged in otherwise will receive 401 Unauthorized error
