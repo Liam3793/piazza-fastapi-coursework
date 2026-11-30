@@ -11,6 +11,8 @@ from datetime import datetime, timezone
 
 from rules import post_status
 
+from typing import Literal
+
 models.Base.metadata.create_all(bind=engine)
 
 app = FastAPI()
@@ -143,7 +145,7 @@ def create_post(
     return build_post_response(new_post, db)
 
 
-# Retrieve post by Primary Key, if the post does niot exist returns 404
+# Retrieve post by Primary Key, if the post does not exist returns 404
 # Expired posts are still retrievable regardless of whether they are Live or expired
 @app.get("/posts/{post_id}", response_model=schemas.PostResponse)
 def get_post(
@@ -157,6 +159,49 @@ def get_post(
         raise HTTPException(status_code=404, detail="Post not found")
 
     return build_post_response(post, db)
+
+# works, add expiry check?
+
+# returns a list of posts, filtered by topic chosen by the user and if Live or Expired
+#  other entries will give 422 Unprocessable
+@app.get("/posts", response_model=list[schemas.PostResponse])
+def search_posts(
+    topic: Literal["Politics", "Health", "Sport", "Tech"] | None = None,
+    status: Literal["Live", "Expired"] | None = None,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+
+    # retrieves all post rows from database only stored columns
+
+    all_posts = db.query(models.Post).all()
+
+    # post response is generated with all attributes incl topics Live/expired, likes, dislikes, comments
+    # post in query is not kept unless filters for topic and statius are a match
+    # empty list returned  if no post match filter; all posts returned if no filters given
+    matching_posts = []
+    for post in all_posts:
+
+        post_response = build_post_response(post, db)
+
+        keep_post = False
+
+        topic_match = topic in post_response["topics"] or topic is None
+
+        status_match = status is None or post_response["status"] == status
+
+        if topic_match == True and status_match == True:
+            keep_post = True
+        
+
+        if keep_post == True:
+            matching_posts.append(post_response)
+
+    return matching_posts
+                
+
+
+
 
 # Method	Endpoint	Purpose	Successful response
 # POST	/auth/register	Register a user	201, public user details
