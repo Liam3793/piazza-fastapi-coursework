@@ -80,7 +80,7 @@ Sources: Claude to troubleshoot and refresh understanding on JWT authentication,
 
  ------------------------------------------------------------------------------------------
 
-29th November 2026 - Milestone 2 (Cont): POST /posts create post pend point - commit 4bdd763
+29th November 2026 - Milestone 2 (Cont): Create Post - commit 4bdd763
 
  - Added POST /posts, requiring JWT Authorization
  - Added new PostTopic table so post can have one or more topics
@@ -101,14 +101,18 @@ Reflections:
  - Used Literal over Enum (simpler for 4 fixed topics); not_blank check because min_length lets "   " through
  - SQLite drops timezones, so times saved in UTC and UTC added back in the response
 
- Sources: Week 3 Lab exereices and Homework/Weekend Activity and Week 4 lab exercies for security handling, ClaudeAI used  to help with debugging and explain error messages, explain new Python and Pydantic methods and SQLAlchemy concepts, SQLALCHEMY docs( Basic Relationship Patterns), Python docs (Literal), Pydantic Docs (AwareDtetime, field validator)
+ Sources: Week 3 Lab exereices and Homework/Weekend Activity and Week 4 lab exercies for security handling, ClaudeAI used  to help with debugging and explain error messages, post logic, explain new Python and Pydantic methods and SQLAlchemy concepts and relationships with newly brought in relations like PostTopic
+ 
   - SQLAlchemy docs, Basic Relationship Patterns: https://docs.sqlalchemy.org/en/20/orm/basic_relationships.html
  - Python docs, typing.Literal: https://docs.python.org/3/library/typing.html
  - Pydantic docs, AwareDatetime: https://docs.pydantic.dev/latest/api/types/
  - Pydantic docs, validators (field_validator): https://docs.pydantic.dev/latest/concepts/validators/
 
+
   -----------------------------------------------------------------------------------------
-30th November (Milestone 2 Cont) - Commit 5c8c9a9
+
+
+30th November (Milestone 2 Cont) - Retrieve One Post - Commit 5c8c9a9
 
  - Added GET /posts/{post_id} to get one post by its post_id
 - Needs a valid token (Depends(get_current_user)), otherwise 401 Unauthorized error
@@ -117,8 +121,12 @@ Reflections:
  - Add expiry check? brief requirws expired posts to still be readable
 
 Sources Week 2 lab exercies, Homework and Weekend Activity (find one post by ID, 404 if missing ) and Week 4 Part 3Depends(get_current_user) ensures user still logged in otherwise will receive 401 Unauthorized error
+
+
   -----------------------------------------------------------------------------------------
-30th November (Milestone2 Cont) - Commit - 06e8135
+
+
+30th November (Milestone2 Cont) -  Search Posts - Commit - 06e8135
 
 - Added GET /posts to browse posts, needs a valid tolken (401 otherwise)
 - Optional topic filter with use of Literals for prescribed topics and Live/Expired to     filter topic/ status or return all posts " | None = none" or returns 422 Unprocessable
@@ -139,4 +147,34 @@ browse runs it for every post, so it would get slow with lots of posts
 
 Sources: Week 3 Part 3 (get_courses, response_model=list), Week 4 Part 3 (get_current_user),
 FastAPI docs Query Parameters - optional parameters (https://fastapi.tiangolo.com/tutorial/query-params/#optional-parameters),
-Python docs typing.Literal, Claude (AI) for explaining the filter loop and test possible searches for posts
+Python docs typing.Literal, Claude (AI) for explaining the filter loop and test possible searches for posts,  used as learning tool and for help with debugging problems in code
+
+  -----------------------------------------------------------------------------------------
+30th November 2026 - Milestone 2 (Cont): Reactions
+
+
+- Built on existing Reactions model, added PUT /posts/{post_id}/reaction so users can like or dislike a post,
+requires needs a valid token for logged in users to do so
+- Renamed reaction_type to value to match the brief's JSON {"value": "like"}
+- ReactionCreate uses Literal["like", "dislike"] so different value return 422
+- Checks happen in the brief's order: post doesn't exists =  404, post is expired = 409, reacting to your own post = 403 per brief requirements
+- Had to delete piazza.db because I renamed reaction_type to value and create_all doesn't  change existing tables (the first time models.py wasn't saved, so I had to do it twice)
+- Then re-registered two users to test reactions
+
+- Sources: Week 3 and 4 labs, brief error code table (403 - not in labs), PUT and updating
+an existing row were new, Python docs from typing import Literal.
+Claude (AI): troubleshooting the 'value' error (unsaved models.py) and guiding the test steps in Swagger (FastAPI docs page)
+
+
+
+  -----------------------------------------------------------------------------------------
+30th November/1st December 2026 - Milestone 2 (Cont): Comments
+
+
+- Built on existing comments model Added comments route with checks that users cannot comment on expired posts or posts that do not exist
+- Added build_comment_response so comment_time gets the UTC label back, same UTC handling
+  as posts, so all timestamps in responses are consistently UTC per brief requirements
+- Tested: Steve commented got 201, Katherine's commented on own post got 201, "  " got 422, missing post = 404, expired post 3: comment returned  409 and reaction = 409, ?status=Expired returned post 3
+- Limitation of SQLite is that it can't store timezones, so times are saved as UTC and the UTC label gets added back when sending response back to the user. ia comment_time
+
+Sources:  Week 3 and 4 labs, Claude for guiding through tests scenarios, helping understand errors in code, comment logic and explain UTC handling, SQLite docs (https://www.sqlite.org/lang_datefunc.html) also comnsulted for UTC handling

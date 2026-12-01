@@ -42,9 +42,17 @@ class PostCreate(BaseModel):
         return value
 
 
-
+# enforces no whitespace text in comments including blanks
+# Max length to prevent comments becoming too long
 class CommentCreate(BaseModel):
-    body: str  = Field(min_length=2, max_length=500) # TODO research standard appropriate comment lengths
+    body: str  = Field(min_length=2, max_length=500)
+
+    @field_validator("body")
+    @classmethod
+    def not_blank(cls, value):
+        if value.strip() == "":
+            raise ValueError("Must not be blank or contain only whitespace.")
+        return value
 
 class CommentResponse(BaseModel):
     comment_id: int

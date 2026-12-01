@@ -58,6 +58,9 @@ def login(user_login: schemas.UserLogin, db: Session = Depends(get_db)):
     token = create_access_token({"sub": user.email})
     return {"access_token": token, "token_type": "bearer"}
 
+
+
+
 # Each post shows its topics from prescribed topic list, status, comments, and likes/dislike counts
 
 def build_post_response(post, db):
@@ -78,6 +81,14 @@ def build_post_response(post, db):
     # Retrieves comments for post
     post_comments = db.query(models.Comment).filter(models.Comment.post_id == post.post_id).all()
 
+    # arbitrary number of comments with their reapplied UTC timezone are added to post response.
+
+    comment_list = []
+    for comment in post_comments:
+        comment_list.append(build_comment_response(comment))
+
+
+
     # Checks if a post is Live or Expired (both UTC with label removed so can be compared for expiry time)
     current_time = datetime.now(timezone.utc).replace(tzinfo=None)
     current_status = post_status(post.expires_at, current_time)
@@ -97,10 +108,21 @@ def build_post_response(post, db):
         "status": current_status,
         "likes": likes,
         "dislikes": dislikes,
-        "comments": post_comments,
+        "comments": comment_list,
     }
     return post_response
 
+
+# returns response for one comment, UTC timezone, which was dropped by SQLite (for database storage), is added back in comment_time
+def build_comment_response(comment):
+    comment_response = {
+        "comment_id": comment.comment_id,
+        "post_id" : comment.post_id,
+        "author_id": comment.author_id,
+        "body": comment.body,
+        "comment_time": comment.comment_time.replace(tzinfo=timezone.utc),
+    }
+    return comment_response
 
 # Expiring time must be later than post creation time
 # Author of the post comes from the logged in user's token, not from the request body
@@ -228,7 +250,7 @@ def post_reactions(
         models.Reaction.user_id == current_user.user_id,
     ).first()
 
-    # after querying databasem checks to see if reaction is the first, if it is so add a new one to database
+    # after querying database checks to see if reaction is the first, if it is so add a new one to database
     # if a user changes their reaction, it changes the value but count does not get incremented.
     if existing_reaction is None:
         new_reaction = models.Reaction(
@@ -253,6 +275,40 @@ def post_reactions(
 
     return reaction_counts
 
+# add user comment to either their own or other users posts
+# conditions check whether it exists and not expired or will return 404 Error and 409 Error respectively
+@app.post("/posts/{post_id}/comments", response_model=schemas.CommentResponse, status_code=201)
+def add_comment(
+    post_id: int,
+    comment_details: schemas.CommentCreate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    # retrieves  the post, otherwise returns 404 error if post does not exist in database
+    post = db.query(models.Post).filter(models.Post.post_id == post_id).first()
+
+    if post is None:
+        raise HTTPException(status_code=404, detail="Post not found")
+
+    # checks first if post is expired and will return 409 error
+    current_time = datetime.now(timezone.utc).replace(tzinfo=None)
+
+    if post_status(post.expires_at, current_time) == "Expired":
+        raise HTTPException(status_code=409, detail="Post has expired")
+
+    # comment stores its author (from the generated token for thre session), content and creation time
+    new_comment = models.Comment(
+        author_id=current_user.user_id,
+        post_id=post_id,
+        body=comment_details.body,
+        comment_time=current_time,
+    )
+
+    db.add(new_comment)
+    db.commit()
+    db.refresh(new_comment)
+
+    return build_comment_response(new_comment)
 
 # Method	Endpoint	Purpose	Successful response
 # POST	/auth/register	Register a user	201, public user details
