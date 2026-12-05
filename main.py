@@ -9,7 +9,7 @@ from security import create_access_token, hash_password, verify_password, get_cu
 
 from datetime import datetime, timezone
 
-from rules import post_status
+from rules import post_status, most_active
 
 from typing import Literal
 
@@ -309,6 +309,35 @@ def add_comment(
     db.refresh(new_comment)
 
     return build_comment_response(new_comment)
+
+
+# most active and Live = most likes + most dislikes
+# returns a list with either 1 or ZERO posts
+@app.get("/topics/{topic}/most-active", response_model=list[schemas.PostResponse])
+def most_active_post(
+    topic: Literal["Politics", "Health", "Sport", "Tech"],
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    all_posts = db.query(models.Post).all()
+    best_post = None
+
+    for post in all_posts:
+        post_response = build_post_response(post,db)
+
+        topic_match = topic in post_response["topics"]
+        is_live = post_response["status"] == "Live"
+
+        if topic_match and is_live:
+            if best_post is None:
+                best_post = post_response
+            elif most_active(post_response, best_post):
+                best_post = post_response
+
+    if best_post is None:
+        return[]
+    return [best_post]
+
 
 # Method	Endpoint	Purpose	Successful response
 # POST	/auth/register	Register a user	201, public user details
