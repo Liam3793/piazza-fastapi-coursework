@@ -1,11 +1,25 @@
-# TODO
+from fastapi import FastAPI
 
-# preventing authors reacting to their own posts
+import models
+from database import engine
+from routers import auth,posts
 
-# preventing comments on expired posts - (current time >= expiry time)
 
-# swiutching an existing like to a dislike and incremenet the correspoinding count
+def create_app():
+    app = FastAPI()
 
-# Topic filtering and WhiteSpace only content
+    models.Base.metadata.create_all(bind=engine)
+
+    @app.get("/health")
+    def health():
+        return {
+            "status": "ok",
+            }
+
+    app.include_router(auth.router)
+    app.include_router(posts.router)
+
+    return app
+
 
 

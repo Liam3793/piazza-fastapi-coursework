@@ -87,9 +87,9 @@ Sources: Claude to troubleshoot and refresh understanding on JWT authentication,
  - Updated PostCreate: only the four prescribed topics, expires_at must have a timezone, 
    title, and body that are not blank or only spaces
  - Updated PostResponse: topics, status, likes, dislikes and comments
- - Added get_current_user to security.py so the author comes from the token
+ - Added get_current_user Depdendency Injetion to security.py so the author comes from the token
  - Added rules.py with post_status (Live/Expired for the posts)
- - Added build_post_response so get one post and browse can reuse it
+ - Added build_post_response helper function so get one post and browse can reuse it
  - Tested in SwaggerUI: 201 for a valid post, 201 for a post with Tech + Health (both saved),
    201 for ["Tech", "Tech"] (saved once), 422 for invalid topic, no timezone, blank title, expiry in the past
  - Checked post_topics in SQLite viewer: post 2 has two rows, post 3 only one Tech row
@@ -101,7 +101,7 @@ Reflections:
  - Used Literal over Enum (simpler for 4 fixed topics); not_blank check because min_length lets "   " through
  - SQLite drops timezones, so times saved in UTC and UTC added back in the response
 
- Sources: Week 3 Lab exereices and Homework/Weekend Activity and Week 4 lab exercies for security handling, ClaudeAI used  to help with debugging and explain error messages, post logic, explain new Python and Pydantic methods and SQLAlchemy concepts and relationships with newly brought in relations like PostTopic
+ Sources: Week 3 Lab exereices and Homework/Weekend Activity and Week 4 lab exercies for security handling, ClaudeAI used as learning tool to help with debugging and explain error messages, post logic, explain new Python and Pydantic methods and SQLAlchemy concepts and relationships with newly brought in relations like PostTopic
  
   - SQLAlchemy docs, Basic Relationship Patterns: https://docs.sqlalchemy.org/en/20/orm/basic_relationships.html
  - Python docs, typing.Literal: https://docs.python.org/3/library/typing.html
@@ -115,7 +115,7 @@ Reflections:
 30th November (Milestone 2 Cont) - Retrieve One Post - Commit 5c8c9a9
 
  - Added GET /posts/{post_id} to get one post by its post_id
-- Needs a valid token (Depends(get_current_user)), otherwise 401 Unauthorized error
+- Needs a valid token, used by (Depends(get_current_user)) Dependency Injection, otherwise 401 Unauthorized error
 - Tested in SwaggerUI: 401 with no token, 200 for posts 1 and 3, 404 for post 4
    (post 3 is the last one, post 4 is the first that doesn't exist)
  - Add expiry check? brief requirws expired posts to still be readable
@@ -138,7 +138,7 @@ Sources Week 2 lab exercies, Homework and Weekend Activity (find one post by ID,
 
 Reflections
 - Post 2 with Health and Tech topics appeared which accounts for posts having more than one prescribed topic
--  build_post_response looks up topics, reactions and comments and works out the status
+-  helper fucntion build_post_response looks up topics, reactions and comments and works out the status
 fresh each time, so nothing is out of date. But that's several queries per post, and
 browse runs it for every post, so it would get slow with lots of posts 
 -  TODO for larger number of posts - SQL joins and loading for fewer queries
@@ -172,9 +172,35 @@ Claude (AI): troubleshooting the 'value' error (unsaved models.py) and guiding t
 
 
 - Built on existing comments model Added comments route with checks that users cannot comment on expired posts or posts that do not exist
-- Added build_comment_response so comment_time gets the UTC label back, same UTC handling
+- Added helper function build_comment_response so comment_time gets the UTC label back, same UTC handling
   as posts, so all timestamps in responses are consistently UTC per brief requirements
 - Tested: Steve commented got 201, Katherine's commented on own post got 201, "  " got 422, missing post = 404, expired post 3: comment returned  409 and reaction = 409, ?status=Expired returned post 3
 - Limitation of SQLite is that it can't store timezones, so times are saved as UTC and the UTC label gets added back when sending response back to the user. ia comment_time
 
 Sources:  Week 3 and 4 labs, Claude for guiding through tests scenarios, helping understand errors in code, comment logic and explain UTC handling, SQLite docs (https://www.sqlite.org/lang_datefunc.html) also comnsulted for UTC handling
+
+  -----------------------------------------------------------------------------------------
+5th December 2026 - Milestone Complete - d01c295
+
+ - Added GET /topics/{topic}/most-active endpoint which returns list containing either 
+   0 or 1 posts that are live and have most Likes + Dislikes
+ - Enforced brief rules re tie-break, namely recency in crated_time and lowest post_id
+ - Tested various scenarios in Swagger: 
+    tie broken by newest post, more reactions in older post beats newer post, changing a like to a dislike on same user still counts, empty topic returns [], logged out/no token returns 401 Unauthorised
+ - Sources - Claude to explain errors help test scenarios in Swagger and troubleshoot. Week 3 and 4 labs used
+
+ Reflections:
+
+ Loop used to iterate over and filter posts, which works fine for an app of this size.
+ However, filtering posts by querying the database instead of using loops may be better as the app and number of users/posts grows. As it stands, the app has to load every post and run queries for each one
+
+  -----------------------------------------------------------------------------------------
+
+
+ 5th December 2026 - Tidy up
+
+ - Moved app setup into create_app() in application.py, so tests can build their own app with a fresh test database
+- Moved code into  routes  routers/auth.py (register, login) and routers/posts.py (posts, reactions, comments, most active), following Week 4 solution
+- /health inside create_app() as it's about the app itself, not login
+- main.py now just runs app = create_app(), so uvicorn main:app still works
+- Re-tested all endpoints in Swagger: reaction tie broken by newest post with same "Politics" topic, older "Politics" post then became most active with more reactions, beating newer "Politics" post
