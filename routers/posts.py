@@ -9,11 +9,12 @@ from database import get_db
 from security import get_current_user
 from rules import post_status, most_active
 
+from clock_utils import standard_utc
+
 router = APIRouter()
 
 
 # Each post shows its topics from prescribed topic list, status, comments, and likes/dislike counts
-
 def build_post_response(post, db):
     topic_names = []
     for post_topic in post.topics:
@@ -39,14 +40,16 @@ def build_post_response(post, db):
         comment_list.append(build_comment_response(comment))
 
 
+    # time-zone aware current time
+    current_time = datetime.now(timezone.utc)
 
-    # Checks if a post is Live or Expired (both UTC with label removed so can be compared for expiry time)
-    current_time = datetime.now(timezone.utc).replace(tzinfo=None)
-    current_status = post_status(post.expires_at, current_time)
+    # SQLite returns times without a timezone label, so label them as UTC when read
+    created_time_utc= standard_utc(post.created_time)
+    expires_at_utc = standard_utc(post.expires_at)
 
-    # adds UTC label back as unable to be stored in SQLite
-    created_time_utc = post.created_time.replace(tzinfo=timezone.utc)
-    expires_at_utc = post.expires_at.replace(tzinfo=timezone.utc)
+
+    # aware timezones can be compareds
+    current_status = post_status(expires_at_utc, current_time)
 
     post_response = {
         "post_id": post.post_id,
@@ -61,6 +64,7 @@ def build_post_response(post, db):
         "dislikes": dislikes,
         "comments": comment_list,
     }
+
     return post_response
 
 
@@ -71,7 +75,7 @@ def build_comment_response(comment):
         "post_id" : comment.post_id,
         "author_id": comment.author_id,
         "body": comment.body,
-        "comment_time": comment.comment_time.replace(tzinfo=timezone.utc),
+        "comment_time": standard_utc(comment.comment_time),
     }
     return comment_response
 
@@ -188,9 +192,9 @@ def post_reactions(
     if post is None:
         raise HTTPException(status_code=404, detail="Post not found")
 
-    current_time = datetime.now(timezone.utc).replace(tzinfo=None)
+    current_time = datetime.now(timezone.utc)
 
-    if post_status(post.expires_at, current_time) == "Expired":
+    if post_status(standard_utc(post.expires_at), current_time) == "Expired":
         raise HTTPException(status_code=409, detail="Post has expired")
 
     if post.author_id == current_user.user_id:
@@ -242,9 +246,9 @@ def add_comment(
         raise HTTPException(status_code=404, detail="Post not found")
 
     # checks first if post is expired and will return 409 error
-    current_time = datetime.now(timezone.utc).replace(tzinfo=None)
+    current_time = datetime.now(timezone.utc)
 
-    if post_status(post.expires_at, current_time) == "Expired":
+    if post_status(standard_utc(post.expires_at), current_time) == "Expired":
         raise HTTPException(status_code=409, detail="Post has expired")
 
     # comment stores its author (from the generated token for thre session), content and creation time
@@ -252,7 +256,7 @@ def add_comment(
         author_id=current_user.user_id,
         post_id=post_id,
         body=comment_details.body,
-        comment_time=current_time,
+        comment_time=current_time.replace(tzinfo=None),
     )
 
     db.add(new_comment)

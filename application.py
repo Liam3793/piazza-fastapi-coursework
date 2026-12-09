@@ -5,10 +5,10 @@ from database import engine
 from routers import auth,posts
 
 
-def create_app():
+def create_app(db_engine=engine):
     app = FastAPI()
 
-    models.Base.metadata.create_all(bind=engine)
+    models.Base.metadata.create_all(bind=db_engine)
 
     @app.get("/health")
     def health():

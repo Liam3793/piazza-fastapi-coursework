@@ -197,10 +197,33 @@ Sources:  Week 3 and 4 labs, Claude for guiding through tests scenarios, helping
   -----------------------------------------------------------------------------------------
 
 
- 5th December 2026 - Tidy up
+ 5th December 2026 - Tidy up - Commit 45fe17c
 
  - Moved app setup into create_app() in application.py, so tests can build their own app with a fresh test database
 - Moved code into  routes  routers/auth.py (register, login) and routers/posts.py (posts, reactions, comments, most active), following Week 4 solution
 - /health inside create_app() as it's about the app itself, not login
 - main.py now just runs app = create_app(), so uvicorn main:app still works
 - Re-tested all endpoints in Swagger: reaction tie broken by newest post with same "Politics" topic, older "Politics" post then became most active with more reactions, beating newer "Politics" post
+
+  -----------------------------------------------------------------------------------------
+
+8 December 2026 - Milestone 3 (Cont) 
+
+- Began work on testing and organised into tests/api and tests/unit folders per brief requirements.
+- created app_builder function to create fresh application for testing scenarios
+- created client for fresh database for test scenarios
+- Sources Week 3 and 4 labs and reference solution and Weekend Activity, AI to debug issues in code and testing. PyTest Docs o explain parameterized testing concept and conftext fixtured
+
+
+Reflections:
+- Refactored time handling to timezone-aware UTC as SQLite cannot store timezone labels.
+Routes were stripping and reapplying UTC labels in various places.
+added standard_utc to clock_utils.py  so stored times are labelled as UTC in one place
+Follows the Week 3 convention that rules take timezone-aware UTC times.
+- Scenario x4 users defined in dictionary in conftest.py and given to tests through a "users" fixture, rather than imported from conftest.py (which pytest research advises against).
+- Split the incorrect-login test into two tests (unknown email, wrong password) for readability;
+- the wrong-password (401) test checks registration succeeded (201) so it cannot pass for the wrong reason.
+
+  https://docs.pytest.org/en/stable/how-to/fixtures.html
+  https://docs.pytest.org/en/stable/example/parametrize.html
+  https://docs.pytest.org/en/stable/reference/fixtures.html
