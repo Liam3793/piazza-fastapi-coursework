@@ -207,7 +207,7 @@ Sources:  Week 3 and 4 labs, Claude for guiding through tests scenarios, helping
 
   -----------------------------------------------------------------------------------------
 
-8 December 2026 - Milestone 3 (Cont) 
+8 December 2026 - Milestone 3 (Cont)  - Commit 4de00e1
 
 - Began work on testing and organised into tests/api and tests/unit folders per brief requirements.
 - created app_builder function to create fresh application for testing scenarios
@@ -227,3 +227,12 @@ Follows the Week 3 convention that rules take timezone-aware UTC times.
   https://docs.pytest.org/en/stable/how-to/fixtures.html
   https://docs.pytest.org/en/stable/example/parametrize.html
   https://docs.pytest.org/en/stable/reference/fixtures.html
+
+
+---------------------------------------------------------------------------------------
+
+9 December 2026 - Milestone 3 (Cont) 
+
+- Refactored TC04 so Olga's Tech post has expiry timestamp and Nick/Mary creates Tech Post with expiry timestamp
+
+- 

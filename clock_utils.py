@@ -5,5 +5,5 @@ from datetime import datetime, timezone
 # aware-times are converted to UTC
 def standard_utc(value: datetime) -> datetime:
     if value.tzinfo is None:
-        return value.replace(txinfo=timezone.utc)
+        return value.replace(tzinfo=timezone.utc)
     return value.astimezone(timezone.utc)

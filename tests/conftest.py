@@ -31,8 +31,8 @@ USERS = {
 
 
 # function to build arbitrary number of instances of Piazza application, 
-# each test has its own instance has its own temp_path folder so data is contained in individual tests
-# tests with multiple apps will sharing same database for tsting  data persistence when testing app restart 
+# each test has its own instance, temp_path folder so data is contained in individual tests
+# tests with multiple apps will sharing same database for testing  data persistence when testing app restart 
 @pytest.fixture 
 def app_builder(tmp_path):
     engine = create_engine(
@@ -88,3 +88,42 @@ def users(client):
         }
 
     return registered_users
+
+@pytest.fixture
+def tech_post_details():
+    return {"title": "Kubernetes and SQLite", "body": "Is one replica enough when using SQLite?", "topics": ["Tech"], "expires_at": "2031-01-01T09:00:00Z"}
+
+
+@pytest.fixture
+def tech_posts(client, users, tech_post_details):
+    created_posts = {}
+    for name in ["Olga", "Nick", "Mary"]:
+        created = client.post("/posts", json=tech_post_details, headers=users[name]["headers"])
+        assert created.status_code == 201
+        created_posts[name] = created.json()
+    return created_posts
+
+@pytest.fixture
+def reactions(client, users, tech_posts):
+    test_reactions = [("Nick", "Mary", "like"), ("Olga", "Mary", "like"), ("Nestor", "Nick", "like"), ("Nestor", "Mary", "dislike")]
+    for user, author, reaction in test_reactions:
+        post_id = tech_posts[author]["post_id"]
+        reacted = client.put(f"/posts/{post_id}/reaction", json={"value": reaction}, headers=users[user]["headers"])
+        assert reacted.status_code == 200
+    return tech_posts
+
+@pytest.fixture
+def comment_details():
+    return{
+        "Nick" : ["Good post!", "Thanks for sharing."],
+        "Olga" : ["I agree.", "Very Interesting."],
+    }
+
+@pytest.fixture 
+def comments(client, users, reactions, comment_details):
+    mary_post_id = reactions["Mary"]["post_id"]
+    for commenter, bodies in comment_details.items():
+        for body in bodies:
+            comment = client.post(f"/posts/{mary_post_id}/comments", json={"body": body}, headers=users[commenter]["headers"])
+            assert comment.status_code == 201
+    return reactions
