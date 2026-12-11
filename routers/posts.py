@@ -9,13 +9,13 @@ from database import get_db
 from security import get_current_user
 from rules import post_status, most_active
 
-from clock_utils import standard_utc
+from clock_utils import standard_utc, get_now
 
 router = APIRouter()
 
 
 # Each post shows its topics from prescribed topic list, status, comments, and likes/dislike counts
-def build_post_response(post, db):
+def build_post_response(post, db, current_time):
     topic_names = []
     for post_topic in post.topics:
         topic_names.append(post_topic.topic)
@@ -39,9 +39,8 @@ def build_post_response(post, db):
     for comment in post_comments:
         comment_list.append(build_comment_response(comment))
 
-
-    # time-zone aware current time
-    current_time = datetime.now(timezone.utc)
+    # aware timezones can be compareds
+    # current_time = datetime.now(timezone.utc)
 
     # SQLite returns times without a timezone label, so label them as UTC when read
     created_time_utc= standard_utc(post.created_time)
@@ -86,8 +85,12 @@ def create_post(
     new_post_details: schemas.PostCreate,
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
+    current_time: datetime = Depends(get_now),
 ):
-    current_time = datetime.now(timezone.utc)
+
+
+    # current_time = datetime.now(timezone.utc)
+
 
     if new_post_details.expires_at <= current_time:
         raise HTTPException(status_code=422, detail="Expiry time must be later than the created time!")
@@ -119,7 +122,8 @@ def create_post(
     db.commit()
     db.refresh(new_post)
 
-    return build_post_response(new_post, db)
+    # return build_post_response(new_post, db)
+    return build_post_response(new_post, db, current_time)
 
 
 # Retrieve post by Primary Key, if the post does not exist returns 404
@@ -129,13 +133,15 @@ def get_post(
     post_id: int,
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
+    current_time: datetime = Depends(get_now),
 ):
     post = db.query(models.Post).filter(models.Post.post_id == post_id).first()
 
     if post is None:
         raise HTTPException(status_code=404, detail="Post not found")
 
-    return build_post_response(post, db)
+    # return build_post_response(post, db)
+    return build_post_response(post, db, current_time)
 
 # works, add expiry check?
 
@@ -147,6 +153,7 @@ def search_posts(
     status: Literal["Live", "Expired"] | None = None,
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
+    current_time: datetime = Depends(get_now),
 ):
 
     # retrieves all post rows from database only stored columns
@@ -159,7 +166,8 @@ def search_posts(
     matching_posts = []
     for post in all_posts:
 
-        post_response = build_post_response(post, db)
+        # post_response = build_post_response(post, db)
+        post_response = build_post_response(post, db, current_time)
 
         keep_post = False
 
@@ -185,6 +193,7 @@ def post_reactions(
     reaction_details: schemas.ReactionCreate,
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
+    current_time: datetime = Depends(get_now)
 ):
     # find the post and checks if exists, 404 if it doesn't
     post = db.query(models.Post).filter(models.Post.post_id == post_id).first()
@@ -192,7 +201,7 @@ def post_reactions(
     if post is None:
         raise HTTPException(status_code=404, detail="Post not found")
 
-    current_time = datetime.now(timezone.utc)
+    # current_time = datetime.now(timezone.utc)
 
     if post_status(standard_utc(post.expires_at), current_time) == "Expired":
         raise HTTPException(status_code=409, detail="Post has expired")
@@ -220,7 +229,8 @@ def post_reactions(
     db.commit()
 
     # after checks are completed, post reactions are counted and added
-    post_response = build_post_response(post, db)
+    # post_response = build_post_response(post, db)
+    post_response = build_post_response(post, db, current_time)
 
     reaction_counts = {
         "post_id": post_id,
@@ -238,6 +248,7 @@ def add_comment(
     comment_details: schemas.CommentCreate,
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
+    current_time: datetime = Depends(get_now)
 ):
     # retrieves  the post, otherwise returns 404 error if post does not exist in database
     post = db.query(models.Post).filter(models.Post.post_id == post_id).first()
@@ -246,7 +257,7 @@ def add_comment(
         raise HTTPException(status_code=404, detail="Post not found")
 
     # checks first if post is expired and will return 409 error
-    current_time = datetime.now(timezone.utc)
+    # current_time = datetime.now(timezone.utc)
 
     if post_status(standard_utc(post.expires_at), current_time) == "Expired":
         raise HTTPException(status_code=409, detail="Post has expired")
@@ -273,12 +284,14 @@ def most_active_post(
     topic: Literal["Politics", "Health", "Sport", "Tech"],
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
+    current_time: datetime = Depends(get_now)
 ):
     all_posts = db.query(models.Post).all()
     best_post = None
 
     for post in all_posts:
-        post_response = build_post_response(post,db)
+        # post_response = build_post_response(post,db)
+        post_response = build_post_response(post, db, current_time)
 
         topic_match = topic in post_response["topics"]
         is_live = post_response["status"] == "Live"

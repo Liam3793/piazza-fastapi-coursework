@@ -6,9 +6,11 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
+from datetime import datetime, timedelta, timezone
 
 from application import create_app
 from database import get_db
+from clock_utils import get_now
 
 USERS = {
     "Olga":   
@@ -28,13 +30,27 @@ USERS = {
          "password": "nestorsecret123"},
 }
 
+# Fake Clock replaces time from real clock for purposes of tests
+class FakeClock:
+    def __init__(self, start_time):
+        self.now = start_time
 
+    def get_now(self):
+        return self.now
+
+    def advance(self, **time_to_add):
+        self.now += timedelta(**time_to_add)
+
+
+@pytest.fixture
+def clock():
+    return FakeClock(datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc))
 
 # function to build arbitrary number of instances of Piazza application, 
 # each test has its own instance, temp_path folder so data is contained in individual tests
 # tests with multiple apps will sharing same database for testing  data persistence when testing app restart 
 @pytest.fixture 
-def app_builder(tmp_path):
+def app_builder(tmp_path, clock):
     engine = create_engine(
         f"sqlite:///{tmp_path / 'test.db'}",
         connect_args={"check_same_thread": False}
@@ -50,6 +66,7 @@ def app_builder(tmp_path):
                 yield session
 
         app.dependency_overrides[get_db] = override_db
+        app.dependency_overrides[get_now] = clock.get_now
         apps.append(app)
         return app
 
@@ -127,3 +144,19 @@ def comments(client, users, reactions, comment_details):
             comment = client.post(f"/posts/{mary_post_id}/comments", json={"body": body}, headers=users[commenter]["headers"])
             assert comment.status_code == 201
     return reactions
+
+@pytest.fixture
+def health_post_detail():
+    return {"title": "Healthy start to the day", "body": "What is your healthy breakfast idea?", "topics": ["Health"], "expires_at": "2026-12-10T12:05:00Z"}
+
+@pytest.fixture
+def health_post(client, users, tech_posts, health_post_detail):
+    created = client.post("/posts", json=health_post_detail, headers=users["Nestor"]["headers"])
+    assert created.status_code == 201
+    return created.json()
+
+@pytest.fixture
+def health_comment(client, users, health_post):
+    comment = client.post(f"/posts/{health_post['post_id']}/comments", json={"body": "Acai Bowl!"}, headers=users["Mary"]["headers"])
+    assert comment.status_code == 201
+    return health_post

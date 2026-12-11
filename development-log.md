@@ -231,8 +231,23 @@ Follows the Week 3 convention that rules take timezone-aware UTC times.
 
 ---------------------------------------------------------------------------------------
 
-9 December 2026 - Milestone 3 (Cont) 
+9 December 2026 - Milestone 3 (Cont) - Commit 2a2bff0
 
 - Refactored TC04 so Olga's Tech post has expiry timestamp and Nick/Mary creates Tech Post with expiry timestamp
+- Began work on testing Required Piazza Scenarios, with approrpiate status codes per brief requirements.
+- Added tech_posts, reactions, and comment fixtures in conftest to test scenarios Mary's created post and add further secnarip co verage, whilst adhering to DRY principle
 
-- 
+---------------------------------------------------------------------------------------
+
+10th December 2026 - Milestone 3 Complete
+
+- Implemented fake clock to cotninue testing required Scenarios
+- refactored endpoint parameters to include time Dependencies to test scenarios, so expiry
+can be tested without waiting in real time
+- Added further fixtures to avoid repeating set up for tests, whilst this appears to be
+verbose, they each build up the steps in the tesr scenarios for Nestor's Health post.
+- using plain JSON dictionaries for test data is fine for app of this scale with 4 users.
+- for larger aplications schemas detailing posts and comements for test scenarios
+could be a more sensible approach
+
+Sources, AI used to help debug code when refactoring and troubleshoot clock issues, FastAPI, Testing Dependencies with Overrides: https://fastapi.tiangolo.com/advanced/testing-dependencies/

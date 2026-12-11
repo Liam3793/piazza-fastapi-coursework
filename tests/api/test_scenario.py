@@ -105,3 +105,56 @@ def test_tc13_browsing_counts_comments(client, users, comments):
     assert mary_post["dislikes"] == 1
     assert len(mary_post["comments"]) == 4
     assert nick_post["likes"] == 1
+
+# TC14
+def test_tc14_nestor_health(client, users, health_post_detail):
+    created = client.post("/posts", json=health_post_detail, headers=users["Nestor"]["headers"])
+    assert created.status_code == 201
+    body = created.json()
+    assert body["author_id"] == users["Nestor"]["user_id"]
+    assert body["topics"] == ["Health"]
+
+# TC15
+def test_tc15_health_return_health(client, users, health_post):
+    health_response = client.get("/posts", params={"topic": "Health"}, headers=users["Mary"]["headers"])
+    assert health_response.status_code == 200
+    assert health_response.json() == [health_post]
+
+# TC16
+def test_tc16_mary_comment_nestor(client, users, health_post):
+    comment = client.post(f"/posts/{health_post['post_id']}/comments", json={"body": "Acai Bowl!"}, headers=users["Mary"]["headers"])
+    assert comment.status_code == 201
+    assert comment.json()["author_id"] == users["Mary"]["user_id"]
+
+
+# TC17  - 5 minutes after Nestor's Health post expires
+
+def test_tc17_mary_react_expired_post(client, users, health_post, clock):
+    clock.advance(minutes=10)
+    mary_dislike = client.put(f"/posts/{health_post['post_id']}/reaction", json={"value": "dislike"}, headers=users["Mary"]["headers"])
+    assert mary_dislike.status_code == 409
+    assert mary_dislike.json() == {"detail": "Post has expired"}
+
+
+# TC18 - 5 minutes after Nestor's Health post expires
+def test_tc_18_readable_expired(client, users, health_comment, clock):
+    clock.advance(minutes=10)
+    health_response = client.get(f"/posts/{health_comment['post_id']}", headers=users["Nestor"]["headers"])
+    assert health_response.status_code == 200
+    expired_post = health_response.json()
+    assert expired_post["status"] == "Expired"
+    assert len(expired_post["comments"]) == 1
+    assert expired_post["comments"][0]["author_id"] == users["Mary"]["user_id"]
+
+# TC19
+def test_tc19_no_expired_sport(client, users):
+    sport_response = client.get("/posts", params={"topic": "Sport", "status": "Expired"}, headers=users["Nick"]["headers"])
+    assert sport_response.status_code == 200
+    assert sport_response.json() == []
+
+# TC20
+def test_tc20_mary_most_active(client, users, reactions):
+    most_active = client.get("/topics/Tech/most-active", headers=users["Nestor"]["headers"])
+    assert most_active.status_code == 200
+    assert len(most_active.json()) == 1
+    assert most_active.json()[0]["post_id"] == reactions["Mary"]["post_id"]
