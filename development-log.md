@@ -254,7 +254,7 @@ Sources, AI used to help debug code when refactoring and troubleshoot clock issu
 
 
 ---------------------------------------------------------------------------------------
-11 December - Milestone 3 (Cont) - Commit 
+11 December - Milestone 3 (Cont) - Commit 7878238
 
 
 - Refactored TC20 to include Nestor's Health post and the clock, advancing past the Health post's expiry as in TC17 and TC18. 
