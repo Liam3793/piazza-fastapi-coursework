@@ -7,7 +7,7 @@ Piazza is a cloud-native forum where registered users can publish posts on presc
 
 - Python
 - FastAPI
-- SQL ALchemy and SQLite for data persistence
+- SQLAlchemy and SQLite for data persistence
 - JWT authentication
 - pytest for automated testing
 - Docker and Docker Hub
@@ -32,7 +32,7 @@ cd piazza-fastapi-coursework
 
 
 
-2. Create a virtual Environment
+2. Create a virtual environment
 **MacOS/Linux:**
 
 ```bash
@@ -51,14 +51,29 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-5. Run the FastAPI applicatioon
+5. Set the required configuration
+
+The app needs a secret key for signing login tokens. Use your own long random value (never commit a real one):
+
+```bash
+export JWT_SECRET="replace-with-a-long-random-secret"
+```
+
+Optional: `DATABASE_URL` sets where the SQLite database is stored. If it isn't set, the app uses `piazza.db` in the project folder.
+
+6. Run the FastAPI application
 
 ```bash
 uvicorn main:app --reload
 ```
-6. Access the application
 
+7. Access the application
 
-API URL: http://127.0.0.1:8000
+- API URL: http://127.0.0.1:8000
+- Swagger UI: http://127.0.0.1:8000/docs
 
-Swagger UI URL: http://127.0.0.1:8000/docs
+## Running the tests
+
+```bash
+python -m pytest -v
+```
