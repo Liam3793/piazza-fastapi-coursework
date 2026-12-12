@@ -1,14 +1,5 @@
 import pytest
 
-# @pytest.mark.parametrize("name", ["Olga", "Nick", "Mary"], ids=["tc04_olga", "tc05_nick", "tc06_mary"])
-# def test_tc04_to_tc06_user_creates_tech_post(client, users, tech_post_details, name):
-#     created = client.post("/posts", json=tech_post_details, headers=users[name]["headers"])
-#     assert created.status_code == 201
-#     body = created.json()
-#     assert body["author_id"] == users[name]["user_id"]
-#     assert body["topics"] == ["Tech"]
-#     assert body["expires_at"] == tech_post_details["expires_at"]
-
 # TC04
 def test_tc04_olga_creates_tech_post_with_expiry(client, users, tech_post_details):
     created = client.post("/posts", json=tech_post_details, headers=users["Olga"]["headers"])
@@ -156,13 +147,6 @@ def test_tc19_no_expired_sport(client, users):
     sport_response = client.get("/posts", params={"topic": "Sport", "status": "Expired"}, headers=users["Nick"]["headers"])
     assert sport_response.status_code == 200
     assert sport_response.json() == []
-
-# TC20
-# def test_tc20_mary_most_active(client, users, reactions):
-#     most_active = client.get("/topics/Tech/most-active", headers=users["Nestor"]["headers"])
-#     assert most_active.status_code == 200
-#     assert len(most_active.json()) == 1
-#     assert most_active.json()[0]["post_id"] == reactions["Mary"]["post_id"]
 
 def test_tc20_mary_most_active(client, users, reactions, health_post, clock):
     clock.advance(minutes=10)

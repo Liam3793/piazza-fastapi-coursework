@@ -39,9 +39,6 @@ def build_post_response(post, db, current_time):
     for comment in post_comments:
         comment_list.append(build_comment_response(comment))
 
-    # aware timezones can be compareds
-    # current_time = datetime.now(timezone.utc)
-
     # SQLite returns times without a timezone label, so label them as UTC when read
     created_time_utc= standard_utc(post.created_time)
     expires_at_utc = standard_utc(post.expires_at)
@@ -88,10 +85,6 @@ def create_post(
     current_time: datetime = Depends(get_now),
 ):
 
-
-    # current_time = datetime.now(timezone.utc)
-
-
     if new_post_details.expires_at <= current_time:
         raise HTTPException(status_code=422, detail="Expiry time must be later than the created time!")
 
@@ -122,7 +115,6 @@ def create_post(
     db.commit()
     db.refresh(new_post)
 
-    # return build_post_response(new_post, db)
     return build_post_response(new_post, db, current_time)
 
 
@@ -140,10 +132,8 @@ def get_post(
     if post is None:
         raise HTTPException(status_code=404, detail="Post not found")
 
-    # return build_post_response(post, db)
     return build_post_response(post, db, current_time)
 
-# works, add expiry check?
 
 # returns a list of posts, filtered by topic chosen by the user and if Live or Expired
 #  other entries will give 422 Unprocessable
@@ -166,7 +156,6 @@ def search_posts(
     matching_posts = []
     for post in all_posts:
 
-        # post_response = build_post_response(post, db)
         post_response = build_post_response(post, db, current_time)
 
         keep_post = False
@@ -201,8 +190,6 @@ def post_reactions(
     if post is None:
         raise HTTPException(status_code=404, detail="Post not found")
 
-    # current_time = datetime.now(timezone.utc)
-
     if post_status(standard_utc(post.expires_at), current_time) == "Expired":
         raise HTTPException(status_code=409, detail="Post has expired")
 
@@ -213,19 +200,6 @@ def post_reactions(
         models.Reaction.post_id == post_id,
         models.Reaction.user_id == current_user.user_id,
     ).first()
-
-    # after querying database checks to see if reaction is the first, if it is so add a new one to database
-    # if a user changes their reaction, it changes the value but count does not get incremented.
-    
-    # if existing_reaction is None:
-    #     new_reaction = models.Reaction(
-    #         post_id=post_id,
-    #         user_id=current_user.user_id,
-    #         value=reaction_details.value,
-    #     )
-    #     db.add(new_reaction)
-    # else:
-    #     existing_reaction.value = reaction_details.value
 
     if existing_reaction is None:
         existing_value = None
@@ -250,7 +224,6 @@ def post_reactions(
     db.commit()
 
     # after checks are completed, post reactions are counted and added
-    # post_response = build_post_response(post, db)
     post_response = build_post_response(post, db, current_time)
 
     reaction_counts = {
@@ -278,8 +251,6 @@ def add_comment(
         raise HTTPException(status_code=404, detail="Post not found")
 
     # checks first if post is expired and will return 409 error
-    # current_time = datetime.now(timezone.utc)
-
     if post_status(standard_utc(post.expires_at), current_time) == "Expired":
         raise HTTPException(status_code=409, detail="Post has expired")
 
@@ -311,7 +282,6 @@ def most_active_post(
     best_post = None
 
     for post in all_posts:
-        # post_response = build_post_response(post,db)
         post_response = build_post_response(post, db, current_time)
 
         topic_match = topic in post_response["topics"]

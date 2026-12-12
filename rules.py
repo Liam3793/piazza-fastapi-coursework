@@ -7,8 +7,8 @@ def post_status(expires_at: datetime, now: datetime) -> str:
         return "Expired"
     return "Live"
 
-# most active = most likes + most dislikes, 
-# if tie check if newest post wins or lesser post_id no wins
+# most active = highest total of likes + most dislikes, 
+# if activity is tied, the newest post wins; if still tied, the lowest post_id wins
 def most_active(post_a, post_b) -> bool:
     activity_a = post_a["likes"] + post_a["dislikes"]
     activity_b = post_b["likes"] + post_b["dislikes"]
