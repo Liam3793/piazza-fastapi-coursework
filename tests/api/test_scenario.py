@@ -45,6 +45,7 @@ def test_tc07_three_tech_posts(client, users, tech_posts):
 # TC08
 def test_tc08_likes_on_marys_post(client, users, tech_posts):
     mary_post_id = tech_posts["Mary"]["post_id"]
+
     nick_like_mary = client.put(f"/posts/{mary_post_id}/reaction", json={"value": "like"}, headers=users["Nick"]["headers"])
     assert nick_like_mary.status_code == 200
     assert nick_like_mary.json()["likes"] == 1
@@ -72,6 +73,10 @@ def test_tc10_reaction_counts(client, users, reactions):
     assert mary_post.status_code == 200
     assert mary_post.json()["likes"] == 2
     assert mary_post.json()["dislikes"] == 1
+
+    nick_post = client.get(f"/posts/{reactions['Nick']['post_id']}", headers=users["Olga"]["headers"])
+    assert nick_post.status_code == 200
+    assert nick_post.json()["likes"] == 1
 
 # TC11
 def test_tc11_mary_cannot_like_own_post(client, users, tech_posts):
@@ -153,7 +158,14 @@ def test_tc19_no_expired_sport(client, users):
     assert sport_response.json() == []
 
 # TC20
-def test_tc20_mary_most_active(client, users, reactions):
+# def test_tc20_mary_most_active(client, users, reactions):
+#     most_active = client.get("/topics/Tech/most-active", headers=users["Nestor"]["headers"])
+#     assert most_active.status_code == 200
+#     assert len(most_active.json()) == 1
+#     assert most_active.json()[0]["post_id"] == reactions["Mary"]["post_id"]
+
+def test_tc20_mary_most_active(client, users, reactions, health_post, clock):
+    clock.advance(minutes=10)
     most_active = client.get("/topics/Tech/most-active", headers=users["Nestor"]["headers"])
     assert most_active.status_code == 200
     assert len(most_active.json()) == 1

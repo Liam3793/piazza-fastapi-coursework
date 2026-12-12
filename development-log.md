@@ -239,7 +239,7 @@ Follows the Week 3 convention that rules take timezone-aware UTC times.
 
 ---------------------------------------------------------------------------------------
 
-10th December 2026 - Milestone 3 Complete
+10th December 2026 - Milestone 3 Complete - commit bc9015f
 
 - Implemented fake clock to cotninue testing required Scenarios
 - refactored endpoint parameters to include time Dependencies to test scenarios, so expiry
@@ -251,3 +251,18 @@ verbose, they each build up the steps in the tesr scenarios for Nestor's Health 
 could be a more sensible approach
 
 Sources, AI used to help debug code when refactoring and troubleshoot clock issues, FastAPI, Testing Dependencies with Overrides: https://fastapi.tiangolo.com/advanced/testing-dependencies/
+
+
+---------------------------------------------------------------------------------------
+11 December - Milestone 3 (Cont) - Commit 
+
+
+- Refactored TC20 to include Nestor's Health post and the clock, advancing past the Health post's expiry as in TC17 and TC18. 
+- TC17 checks Mary can't react to Nestor's expired post, TC18 checks it's still readable with her comment, and TC20 checks Mary's Tech post is still live and most active at the end of the test story scenario.
+- Refactored the reaction rule (add, keep, update) out of the post_reactions route into rules.py as reaction_transition, so it can be unit tested without a database. 
+- Added unit tests for the expiry boundary, ranking and reaction transitions.
+
+Reflections: 
+- considered building unit test data from SQLAlchemy models or schemas, or a hard-coded test database, but the rule functions only need plain values. 
+- I kept test data to small inline dictionaries in each test so they're clear and can't affect each other; database behaviour is already covered by the API tests, which use an isolated temporary database.
+- Area for improvement: storing reaction outcomes like "add" and statuses like "Expired" as an Enum instead of hard-coded strings.

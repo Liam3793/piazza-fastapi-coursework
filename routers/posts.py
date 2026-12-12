@@ -7,7 +7,7 @@ import models
 import schemas
 from database import get_db
 from security import get_current_user
-from rules import post_status, most_active
+from rules import post_status, most_active, reaction_transition
 
 from clock_utils import standard_utc, get_now
 
@@ -193,7 +193,7 @@ def post_reactions(
     reaction_details: schemas.ReactionCreate,
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
-    current_time: datetime = Depends(get_now)
+    current_time: datetime = Depends(get_now),
 ):
     # find the post and checks if exists, 404 if it doesn't
     post = db.query(models.Post).filter(models.Post.post_id == post_id).first()
@@ -216,15 +216,36 @@ def post_reactions(
 
     # after querying database checks to see if reaction is the first, if it is so add a new one to database
     # if a user changes their reaction, it changes the value but count does not get incremented.
+    
+    # if existing_reaction is None:
+    #     new_reaction = models.Reaction(
+    #         post_id=post_id,
+    #         user_id=current_user.user_id,
+    #         value=reaction_details.value,
+    #     )
+    #     db.add(new_reaction)
+    # else:
+    #     existing_reaction.value = reaction_details.value
+
     if existing_reaction is None:
+        existing_value = None
+    else:
+        existing_value = existing_reaction.value
+
+    # enforces reaction rules: add initial reaction, keep a repeat, or update switched reaction
+    new_value = reaction_details.value
+    transition = reaction_transition(existing_value, new_value)
+
+    if transition == "add":
         new_reaction = models.Reaction(
             post_id=post_id,
             user_id=current_user.user_id,
-            value=reaction_details.value,
+            value=new_value, 
         )
         db.add(new_reaction)
-    else:
-        existing_reaction.value = reaction_details.value
+    elif transition == "update":
+        existing_reaction.value = new_value
+
 
     db.commit()
 
