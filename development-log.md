@@ -266,3 +266,6 @@ Reflections:
 - considered building unit test data from SQLAlchemy models or schemas, or a hard-coded test database, but the rule functions only need plain values. 
 - I kept test data to small inline dictionaries in each test so they're clear and can't affect each other; database behaviour is already covered by the API tests, which use an isolated temporary database.
 - Area for improvement: storing reaction outcomes like "add" and statuses like "Expired" as an Enum instead of hard-coded strings.
+
+---------------------------------------------------------------------------------------
+

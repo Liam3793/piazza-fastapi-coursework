@@ -1,7 +1,6 @@
-# piazza-fastapi-coursework
-BBK Advanced Cloud Computing - Piazza REST API Coursework
+# Piazza Discussion Platform
 
-Piazza is a cloud-native forum where registered users can publish posts on prescribed topics; other users can comment and react to them.
+Piazza is a cloud-native forum where registered users publish topic-based posts, and other users can comment on and react to them. Users can also browse posts by topic and expiry status.
 
 ## Technologies
 
@@ -15,65 +14,178 @@ Piazza is a cloud-native forum where registered users can publish posts on presc
 
 ## Prerequisites
 
-Python 3.14.2 
+- Python 3.10+
+- pip, for installing Python dependencies
+- Git, for cloning the repository
+- Docker, for running the container (optional: a Docker Hub account)
 
-pip — for installing Python dependencies.
+## Running locally
 
-Git — for cloning the repository.
+### 1. Clone the repository
 
-## Setup
-
-1. Clone the Repository
-
-```bash
+```
 git clone https://github.com/Liam3793/piazza-fastapi-coursework.git
 cd piazza-fastapi-coursework
 ```
 
+### 2. Create a virtual environment
 
+macOS/Linux:
 
-2. Create a virtual environment
-**MacOS/Linux:**
-
-```bash
+```
 python3 -m venv .venv
 ```
 
-3. Activate the virtual environment
+Windows PowerShell:
 
-```bash
+```
+python -m venv .venv
+```
+
+### 3. Activate the virtual environment
+
+macOS/Linux:
+
+```
 source .venv/bin/activate
 ```
 
-4. Install the dependencies
+Windows PowerShell:
 
-```bash
+```
+.venv\Scripts\Activate.ps1
+```
+
+### 4. Install the requirements
+
+```
 python -m pip install -r requirements.txt
 ```
 
-5. Set the required configuration
+### 5. Set the JWT secret
 
-The app needs a secret key for signing login tokens. Use your own long random value (never commit a real one):
+Generate a long random value (never commit a real one):
 
-```bash
+```
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Then set it, replacing the placeholder with your generated value.
+
+macOS/Linux:
+
+```
 export JWT_SECRET="replace-with-a-long-random-secret"
+```
+
+Windows PowerShell:
+
+```
+$env:JWT_SECRET="replace-with-a-long-random-secret"
 ```
 
 Optional: `DATABASE_URL` sets where the SQLite database is stored. If it isn't set, the app uses `piazza.db` in the project folder.
 
-6. Run the FastAPI application
+### 6. Run the application
 
-```bash
+```
 uvicorn main:app --reload
 ```
 
-7. Access the application
+### 7. Open the application
 
 - API URL: http://127.0.0.1:8000
 - Swagger UI: http://127.0.0.1:8000/docs
 
 ## Running the tests
 
-```bash
+### 1. Activate the virtual environment
+
+Complete steps 1–4 of Running locally first, then make sure the virtual environment is active.
+
+### 2. Run the tests
+
+```
 python -m pytest -v
 ```
+
+The tests use their own temporary database and test secret, so they don't need `JWT_SECRET` set or touch `piazza.db`.
+
+## Running with Docker
+
+Run these commands from the project folder.
+
+### 1. Create the configuration file
+
+macOS/Linux:
+
+```
+cp -i .env.example .env
+chmod 600 .env
+```
+
+Windows PowerShell:
+
+```
+Copy-Item .env.example .env
+```
+
+### 2. Set the JWT secret
+
+Generate a value and paste it into `.env` as the `JWT_SECRET` value:
+
+```
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+### 3. Build the Docker image
+
+```
+docker build -t piazza-api:1 .
+```
+
+The published image is also available: `docker pull lcost08/piazza-api:v1`
+
+### 4. Run the container
+
+macOS/Linux:
+
+```
+docker volume create piazza-data
+docker run -d --name piazza-api -p 80:8000 --env-file .env \
+  --mount type=volume,source=piazza-data,target=/data \
+  piazza-api:1
+```
+
+Windows PowerShell:
+
+```
+docker volume create piazza-data
+docker run -d --name piazza-api -p 80:8000 --env-file .env --mount type=volume,source=piazza-data,target=/data piazza-api:1
+```
+
+The container starts the app with uvicorn automatically.
+
+### 5. Check the application
+
+Open these in a browser:
+
+- Health check: http://127.0.0.1/health
+- Swagger UI: http://127.0.0.1/docs
+
+On a VM, replace `127.0.0.1` with the VM's external IP.
+
+Expected response from the health check:
+
+```
+{"status":"ok"}
+```
+
+### 6. Clean up
+
+```
+docker stop piazza-api
+docker rm piazza-api
+```
+
+The `piazza-data` volume keeps the database.

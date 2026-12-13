@@ -148,6 +148,7 @@ def test_tc19_no_expired_sport(client, users):
     assert sport_response.status_code == 200
     assert sport_response.json() == []
 
+# TC20
 def test_tc20_mary_most_active(client, users, reactions, health_post, clock):
     clock.advance(minutes=10)
     most_active = client.get("/topics/Tech/most-active", headers=users["Nestor"]["headers"])
