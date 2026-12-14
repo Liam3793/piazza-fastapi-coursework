@@ -269,3 +269,43 @@ Reflections:
 
 ---------------------------------------------------------------------------------------
 
+12 December - Milestone 4 (Prep) - Commits 3a9915f, f5dadc8, b04e2e9
+
+- Removed commented-out code and planning notes.
+- database.py now reads the database location from DATABASE_URL, defaulting to piazza.db locally, so a container can store it on a volume.
+- Simplified .gitignore to the files this project creates, including .env and SQLite databases.
+
+---------------------------------------------------------------------------------------
+
+12-13 December - Milestone 4: Docker - Commit eeb55e6
+
+- Added a Dockerfile (Python 3.12 slim, packages installed before the code for caching), a .dockerignore that keeps .env, databases and .git out of the image, and a .env.example with placeholders.
+- Built the image on the lab-5 VM, ran it with a piazza-data volume at /data, and tested it through the VM's IP.
+- Pushed it to Docker Hub as lcost08/piazza-api:v1, replaced the container from the Docker Hub image, and Olga's post survived on the volume.
+
+Reflections:
+- A 422 from using "message" instead of "body" showed the validation works, and that I should check the schema first.
+
+---------------------------------------------------------------------------------------
+
+13 December - Milestone 5: Kubernetes manifests - Commit d13f140
+
+- Added pvc.yaml (1 GB disk), deployment.yaml (one replica, Recreate, DATABASE_URL at /data, JWT key from a Secret) and service.yaml (LoadBalancer, port 80 to 8000), based on the Week 7 lab files.
+- Added Docker run steps to the README.
+
+Reflections:
+- Chose Recreate because the disk can only attach to one node at a time.
+- Removed the lab's runAsNonRoot setting because my image runs as root.
+
+---------------------------------------------------------------------------------------
+
+14 December - Milestone 5: GKE deployment and v2 - Commits 6b4bea6, 2dc7c92
+
+- Created a one-node GKE cluster with gcloud, created the JWT Secret from the command line, and deployed the manifests.
+- Created a post through the LoadBalancer IP, deleted the Pod, and the post survived on the PersistentVolumeClaim.
+- Added a home page message for v2, pushed lcost08/piazza-api:v2, and updated the Deployment; the post survived again.
+- Cleaned up the Deployment, Service, disk, Secret and cluster, and added Kubernetes steps to the README.
+
+Reflections:
+- The GKE Console no longer offered the lab's Standard cluster form, so I used an equivalent gcloud command.
+- A 401 after the Pod replacement was an expired token, not lost data.
