@@ -10,6 +10,12 @@ def create_app(db_engine=engine):
 
     models.Base.metadata.create_all(bind=db_engine)
 
+    @app.get("/")
+    def home():
+        return {
+            "message": "Piazza API v2"
+        }
+
     @app.get("/health")
     def health():
         return {

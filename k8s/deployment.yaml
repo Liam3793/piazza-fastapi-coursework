@@ -19,7 +19,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: piazza-api
-          image: lcost08/piazza-api:v1
+          image: lcost08/piazza-api:v2
           ports:
             - name: http
               containerPort: 8000
