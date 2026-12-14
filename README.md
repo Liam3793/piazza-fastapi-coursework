@@ -18,6 +18,7 @@ Piazza is a cloud-native forum where registered users publish topic-based posts,
 - pip, for installing Python dependencies
 - Git, for cloning the repository
 - Docker, for running the container (optional: a Docker Hub account)
+- A Google Cloud account, for the Kubernetes (GKE) deployment
 
 ## Running locally
 
@@ -189,3 +190,58 @@ docker rm piazza-api
 ```
 
 The `piazza-data` volume keeps the database.
+
+## Running on Kubernetes (GKE)
+
+### Before you start
+
+- A Google Cloud project with the Kubernetes Engine API enabled
+- Google Cloud Shell (it includes `gcloud` and `kubectl`)
+
+### 1. Create the cluster
+
+```
+gcloud container clusters create piazza-gke --zone europe-west1-b --num-nodes 1 --machine-type e2-standard-2 --disk-size 30
+```
+
+### 2. Get the code
+
+```
+git clone https://github.com/Liam3793/piazza-fastapi-coursework.git
+cd piazza-fastapi-coursework
+```
+
+### 3. Create the JWT secret
+
+```
+JWT_SECRET=$(python3 -c "import secrets; print(secrets.token_hex(32))")
+kubectl create secret generic piazza-secret --from-literal=JWT_SECRET="$JWT_SECRET"
+unset JWT_SECRET
+```
+
+### 4. Deploy
+
+```
+kubectl apply -f k8s/
+kubectl get service piazza-api --watch
+```
+
+When an `EXTERNAL-IP` appears, press Ctrl + C and open `http://<EXTERNAL-IP>/docs`.
+
+### 5. Update to a new version
+
+Change the image tag in `k8s/deployment.yaml`, then:
+
+```
+kubectl apply -f k8s/deployment.yaml
+```
+
+### 6. Clean up
+
+```
+kubectl delete -f k8s/
+kubectl delete secret piazza-secret
+gcloud container clusters delete piazza-gke --zone europe-west1-b --quiet
+```
+
+Deleting the PersistentVolumeClaim also deletes its disk.
